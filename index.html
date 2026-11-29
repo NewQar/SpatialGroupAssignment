@@ -65,12 +65,51 @@ details p,details li{color:#c4d0dc;font-size:13px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#17423d;border:1px solid var(--acc);border-radius:10px;padding:9px 14px;display:none;z-index:9;font-size:13px}
 input[type=text]{background:#0b1118;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:100%}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* ---------- guided tour ---------- */
+.tourbtn{font-weight:600;animation:tpulse 2.4s ease-in-out 3}
+@keyframes tpulse{0%,100%{box-shadow:0 0 0 0 rgba(76,201,176,0)}50%{box-shadow:0 0 0 6px rgba(76,201,176,.35)}}
+#tour{position:fixed;inset:0;z-index:100;display:none}
+#tour.open{display:block}
+.tour-block{position:fixed;inset:0;background:transparent}
+#tour.nospot .tour-block{background:rgba(4,9,14,.78)}
+.tour-spot{position:fixed;border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(4,9,14,.74),0 0 0 2px var(--acc),0 0 26px 4px rgba(76,201,176,.45);transition:top .35s,left .35s,width .35s,height .35s,opacity .25s}
+#tour.nospot .tour-spot{opacity:0;box-shadow:none}
+.tour-card{position:fixed;width:min(470px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#101a25;border:1px solid var(--acc);border-radius:14px;padding:14px 16px 12px;box-shadow:0 14px 44px rgba(0,0,0,.55);transition:top .3s,left .3s}
+#tour.nospot .tour-card{top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px))}
+.tr-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin-bottom:6px}
+.tr-bar{height:4px;background:#1c2a38;border-radius:4px;overflow:hidden;margin-bottom:10px}
+.tr-bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.tr-auto i{background:#7fe6d2}
+.tour-card h3{margin:0 0 6px;font-size:18px;line-height:1.25}
+.tour-card p{margin:0;font-size:14.5px;color:#d5dfe8}
+.subtitle{margin-top:10px;padding:9px 11px;background:#0f2a33;border-left:3px solid var(--acc);border-radius:0 8px 8px 0;color:#c9f3ea}
+.subtitle b{display:block;font-size:14px;margin-bottom:2px;color:#e8fffa}
+.subtitle p{font-size:14px;color:#c9f3ea}
+.subtitle .lab{float:right;font-size:10px;letter-spacing:.8px;color:#6fd3c0;border:1px solid #2c6b62;border-radius:5px;padding:0 5px;margin-left:8px}
+.tour-card[data-lang=en] .bm,.tour-card[data-lang=en] .subtitle{display:none}
+.tour-card[data-lang=bm] .en{display:none}
+.tour-card[data-lang=bm] .subtitle{margin:0;padding:0;background:none;border:0}
+.tour-card[data-lang=bm] .subtitle b{font-size:18px;margin-bottom:6px;color:var(--text)}
+.tour-card[data-lang=bm] .subtitle p{font-size:14.5px;color:#d5dfe8}
+.tour-card[data-lang=bm] .subtitle .lab{display:none}
+.trtip{display:none;margin-top:10px;padding:8px 10px;border:1px dashed #6b5320;background:#2a210d;border-radius:8px;font-size:12.5px;color:#ffd990}
+.tour-card.tips .trtip{display:block}
+.trtip b{color:#ffe7b8}
+.tr-extra{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tr-extra:empty{display:none}
+.tr-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.tr-nav .sp{flex:1}
+.tr-nav button{font-size:13px}
+.tr-key{font-size:11px;color:var(--mut);margin-top:8px}
+@media(max-width:560px){.tour-card{padding:10px 12px;width:calc(100vw - 16px)}.tour-card h3{font-size:15px}.tour-card p,.subtitle p{font-size:13px}.tr-key{display:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>SpatialClimate MY<small>Interactive spatial computing for climate monitoring · Peninsular Malaysia · Proof of Concept</small><span class="team">Team: <b>Yusuf Al-Qardhawi</b> · <b>Faiz Affandi</b> · <b>Haniff Kamal</b> · <b>Nazmi</b></span></h1>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <div id="hdrData" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <button id="btnTour" class="primary tourbtn" title="Step-by-step guided tour / Panduan langkah demi langkah">▶ Tutorial · Panduan</button>
     <span id="srcBadge" class="badge sim"><i></i><span id="srcText">Loading…</span></span>
     <button id="btnLive" title="Try to fetch live Open-Meteo data">Retry live data</button>
     <button id="btnSim" title="Use the built-in simulated dataset">Use simulated data</button>
@@ -105,13 +144,13 @@ input[type=text]{background:#0b1118;border:1px solid var(--line);border-radius:8
   </main>
 
   <aside class="side">
-    <section class="card" aria-live="polite">
+    <section id="sec-alerts" class="card" aria-live="polite">
       <h2>Priority alerts <span id="alertCount" class="tag"></span></h2>
       <ul class="alerts" id="alerts"></ul>
       <div class="small" id="scanInfo" style="margin-top:8px"></div>
     </section>
 
-    <section class="card">
+    <section id="sec-node" class="card">
       <h2>Selected node</h2>
       <div id="nodeTitle" style="font-weight:600;font-size:15px"></div>
       <div class="kv" id="nodeKV"></div>
@@ -119,13 +158,13 @@ input[type=text]{background:#0b1118;border:1px solid var(--line);border-radius:8
       <div class="small">Shaded band = expected range for this hour of day (mean ± 2σ of previous days). Red dots = anomalies. Dashed = weather-model forecast. Teal = in-browser AR nowcast (6 h).</div>
     </section>
 
-    <section class="card">
+    <section id="sec-val" class="card">
       <h2>Validation</h2>
       <div class="metricrow" id="valStats"></div>
       <div class="small" id="valNote"></div>
     </section>
 
-    <section class="card">
+    <section id="sec-task" class="card">
       <h2>Usability task (for the report)</h2>
       <div class="small" style="margin-bottom:8px">Timed task: “Find the node with the highest value of the selected metric right now.” Compare a plain table against the spatial view.</div>
       <input type="text" id="pid" placeholder="Participant ID (e.g. P1)" aria-label="Participant ID">
@@ -140,7 +179,7 @@ input[type=text]{background:#0b1118;border:1px solid var(--line);border-radius:8
   </aside>
 </div>
 
-<details>
+<details id="about">
   <summary>About this prototype · data · methods · limitations</summary>
   <p><b>Purpose.</b> Proof of concept for the question “How can interactive spatial computing improve efficiency in climate monitoring?”. It turns 23 distributed monitoring nodes into one explorable 3D/2D spatial scene with automatic prioritisation of where to look.</p>
   <ul>
@@ -151,6 +190,32 @@ input[type=text]{background:#0b1118;border:1px solid var(--line);border-radius:8
   </ul>
 </details>
 <footer>Group project: Spatial Computing in Climate Sustainability · Yusuf Al-Qardhawi, Faiz Affandi, Haniff Kamal, Nazmi</footer>
+<div id="tour" aria-hidden="true">
+  <div class="tour-block"></div>
+  <div class="tour-spot" id="trSpot"></div>
+  <div class="tour-card" id="trCard" role="dialog" aria-modal="true" aria-labelledby="trTitle" data-lang="both">
+    <div class="tr-top"><span id="trCount"></span><span id="trAutoLab"></span></div>
+    <div class="tr-bar" id="trBar"><i id="trBarI"></i></div>
+    <h3 id="trTitle" class="en"></h3>
+    <p id="trBody" class="en"></p>
+    <div class="subtitle" lang="ms"><span class="lab">BM</span><b id="trTitleM"></b><p id="trBodyM"></p></div>
+    <div class="trtip"><b>Presenter tip · Tip pembentang:</b> <span id="trTipE"></span><br><i id="trTipM"></i></div>
+    <div class="tr-extra" id="trExtra"></div>
+    <div class="tr-nav">
+      <button id="trBack">← Back · Kembali</button>
+      <button id="trNext" class="primary">Next · Seterusnya →</button>
+      <span class="sp"></span>
+      <button id="trPlay" aria-pressed="false">▶ Auto-play · Automatik</button>
+    </div>
+    <div class="tr-nav" style="margin-top:6px">
+      <button id="trLang" title="Language / Bahasa">EN + BM</button>
+      <button id="trTips" aria-pressed="false" title="Show notes for the presenter / Tunjuk nota pembentang">Tips · Nota</button>
+      <span class="sp"></span>
+      <button id="trClose">✕ Close · Tutup</button>
+    </div>
+    <div class="tr-key">Keys · Kekunci: ← → move · Esc close</div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -567,6 +632,170 @@ $('#bClear').onclick=()=>{S.log=[];renderLog();};
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#csv').value);toast('CSV copied');}catch(e){$('#csv').select();toast('Select the text and press Ctrl/Cmd+C');}};
 renderLog();
 new ResizeObserver(()=>{if(S.data)drawChart();}).observe($('#chart'));
+
+
+/* ---------- guided tour (EN + Bahasa Melayu subtitles) ---------- */
+const TOUR=[
+ {en:{t:'Welcome to SpatialClimate MY',b:'This prototype puts live weather and air-quality readings from 23 Malaysian cities onto one interactive 3D map. Instead of reading tables, you see where a problem is, when it started and where it is heading.'},
+  bm:{t:'Selamat datang ke SpatialClimate MY',b:'Prototaip ini meletakkan bacaan cuaca dan kualiti udara langsung dari 23 bandar di Malaysia pada satu peta 3D interaktif. Anda tidak perlu membaca jadual: anda boleh nampak di mana masalah berlaku, bila ia bermula dan ke mana ia menuju.'},
+  tip:['Say your names and the course, then press Next.','Sebut nama anda dan subjek, kemudian tekan Seterusnya.']},
+ {en:{t:'The problem we solve',b:'Today, climate data is mostly shown as tables, flat charts or one station at a time. That makes it slow to find the worst place and easy to miss a pollution cloud spreading across several cities. Our question: how can interactive spatial computing make climate monitoring more efficient?'},
+  bm:{t:'Masalah yang kami selesaikan',b:'Pada masa ini, data iklim kebanyakannya ditunjukkan dalam jadual, carta rata atau satu stesen pada satu masa. Ini melambatkan usaha mencari tempat paling teruk dan mudah terlepas pandang awan pencemaran yang merebak ke beberapa bandar. Soalan kami: bagaimana pengkomputeran spatial interaktif boleh menjadikan pemantauan iklim lebih cekap?'},
+  tip:['Keep this to 20 seconds. The demo is the star.','Ringkaskan dalam 20 saat. Demo ialah bintangnya.']},
+ {sel:'#hdrData',
+  en:{t:'Live data or dummy data',b:'The badge shows where the numbers come from. Green LIVE means real hourly data from Open-Meteo right now. Orange SIMULATED means our built-in dummy dataset, with a pollution cloud planted on purpose so the demo always works, even without internet.'},
+  bm:{t:'Data langsung atau data contoh',b:'Lencana ini menunjukkan sumber nombor. LIVE (hijau) bermaksud data sebenar setiap jam dari Open-Meteo pada ketika ini. SIMULATED (oren) bermaksud set data contoh kami, dengan awan pencemaran yang sengaja diletakkan supaya demo sentiasa berfungsi, walaupun tiada internet.'},
+  btns:[{en:'Show dummy data',bm:'Papar data contoh',fn:()=>applyData(genSim(),'sim','manual')},{en:'Try live data',bm:'Cuba data langsung',fn:()=>startLive()}],
+  tip:['For a guaranteed demo click Show dummy data. Switch to live to prove it is real.','Untuk demo yang pasti berjaya, klik Papar data contoh. Tukar ke data langsung untuk buktikan ia sebenar.']},
+ {sel:'#metricSeg',enter:()=>{S.metric='pm25';buildMetricSeg();refresh();},
+  en:{t:'Pick what to look at',b:'Choose one of five measures: PM2.5 (tiny dust particles in the air), US AQI (an overall air-quality score), temperature, feels-like temperature and humidity. Everything on the page updates together.'},
+  bm:{t:'Pilih apa yang ingin dilihat',b:'Pilih satu daripada lima ukuran: PM2.5 (zarah debu halus di udara), US AQI (skor keseluruhan kualiti udara), suhu, suhu terasa dan kelembapan. Semua di halaman ini dikemas kini serentak.'},
+  tip:['Start with PM2.5. It is the haze number.','Mulakan dengan PM2.5. Itulah nombor jerebu.']},
+ {sel:'#stage',pad:4,enter:()=>{S.pitch=.95;S.yaw=-.35;S.zoom=1.55;},
+  en:{t:'The 3D map',b:'Each column is one city. Taller and redder means a higher reading. The coloured ground fills the gaps between cities by estimating from the nearest ones, so you see a whole cloud, not just single points.'},
+  bm:{t:'Peta 3D',b:'Setiap tiang ialah satu bandar. Semakin tinggi dan merah, semakin tinggi bacaan. Warna pada tanah mengisi ruang antara bandar dengan anggaran daripada bandar terdekat, jadi anda nampak keseluruhan awan, bukan hanya titik tunggal.'},
+  tip:['Point at the tallest, reddest column.','Tunjuk tiang yang paling tinggi dan merah.']},
+ {sel:'.ctl',enter:()=>setAuto(true),leave:()=>setAuto(false),
+  en:{t:'Turn it around',b:'Drag to rotate, scroll to zoom, or use these buttons. Top view gives a flat map, 3D view gives the angled one, and Auto-rotate spins it for you. This is the spatial part: you explore the data like a small model on a table.'},
+  bm:{t:'Putar peta',b:'Seret untuk memutar, skrol untuk zum, atau guna butang ini. Top view memberi peta rata, 3D view memberi sudut condong, dan Auto-rotate memutarnya secara automatik. Inilah bahagian spatial: anda meneroka data seperti model kecil di atas meja.'},
+  tip:['Let the teacher drag it themselves.','Biar cikgu atau pensyarah menyeret sendiri.']},
+ {sel:'#stage',pad:4,enter:()=>{select(13);},
+  en:{t:'Hover, then click',b:'Hover over a column to see its value. Click one to open that city in the panel below. We have picked Kuala Lumpur for you.'},
+  bm:{t:'Halakan tetikus, kemudian klik',b:'Halakan tetikus pada tiang untuk melihat nilainya. Klik satu tiang untuk membuka butiran bandar itu di panel bawah. Kami telah memilih Kuala Lumpur untuk anda.'},
+  tip:['After the tour, hover a column live.','Selepas panduan ini, cuba halakan tetikus pada tiang.']},
+ {sel:'.legend',
+  en:{t:'Reading the colours',b:'For air quality, green is low, yellow is moderate, orange and red are high. Each measure has its own colour scale, so always check the legend for the unit and range.'},
+  bm:{t:'Membaca warna',b:'Bagi kualiti udara, hijau rendah, kuning sederhana, oren dan merah tinggi. Setiap ukuran mempunyai skala warna sendiri, jadi sentiasa semak petunjuk untuk unit dan julat.'},
+  tip:['Try switching to Temperature to show a different scale.','Cuba tukar ke Temperature untuk tunjuk skala lain.']},
+ {sel:'.timebar',enter:()=>{S.t=Math.min(S.times.length-1,S.now+18);refresh();},leave:()=>{S.t=S.now;refresh();},
+  en:{t:'Travel through time',b:'Drag the slider back three days or forward two days of forecast. The map, alerts and chart all move together. Press Play to watch the pollution move, and Now to return to the present. We moved forward 18 hours for you.'},
+  bm:{t:'Perjalanan masa',b:'Seret peluncur untuk mundur tiga hari atau maju dua hari ramalan. Peta, amaran dan carta bergerak serentak. Tekan Play untuk melihat pencemaran bergerak, dan Now untuk kembali ke masa kini. Kami telah memajukan 18 jam untuk anda.'},
+  tip:['Press Play and let the plume move while you talk.','Tekan Play dan biarkan awan bergerak semasa anda bercakap.']},
+ {sel:'#sec-alerts',enter:()=>{S.t=S.now;refresh();},
+  en:{t:'Priority alerts',b:'The system checks every city and lists the ones that look unusual, strongest first. It asks two questions: is this unusual for this hour of the day, and is it different from what its neighbours suggest? Click any entry to jump to that city.'},
+  bm:{t:'Amaran keutamaan',b:'Sistem memeriksa setiap bandar dan menyenaraikan yang kelihatan luar biasa, yang paling kuat dahulu. Ia bertanya dua soalan: adakah ini luar biasa untuk jam ini, dan adakah ia berbeza daripada apa yang dicadangkan oleh bandar jirannya? Klik mana-mana entri untuk melompat ke bandar itu.'},
+  tip:['Dummy data flags Kuala Lumpur, Shah Alam, Putrajaya and Seremban. Live data depends on the day; "No anomalies" is also a valid result.','Data contoh menanda Kuala Lumpur, Shah Alam, Putrajaya dan Seremban. Data langsung bergantung pada hari itu; "No anomalies" juga keputusan yang sah.']},
+ {sel:'#sec-node',enter:()=>{select(S.sel);},
+  en:{t:'One city in detail',b:'This panel shows every reading for the selected city and how far it is from normal, in standard deviations (σ). In the chart, the shaded band is the usual range for this hour, red dots are unusual readings, the dashed line is the weather-model forecast, and the teal line is our own six-hour prediction.'},
+  bm:{t:'Satu bandar dengan terperinci',b:'Panel ini menunjukkan semua bacaan bagi bandar yang dipilih dan sejauh mana ia berbeza daripada normal, dalam sisihan piawai (σ). Dalam carta, jalur berlorek ialah julat biasa untuk jam ini, titik merah ialah bacaan luar biasa, garisan putus-putus ialah ramalan model cuaca, dan garisan teal ialah ramalan enam jam kami sendiri.'},
+  tip:['Say: "12 sigma means far outside what is normal for this hour."','Sebut: "12 sigma bermaksud jauh di luar kebiasaan untuk jam ini."']},
+ {sel:'#sec-val',
+  en:{t:'Does it actually work?',b:'We test our six-hour prediction against a simple baseline that just repeats the last value. On our dummy data, ours makes smaller errors on all five measures, and the alerts find the planted pollution cloud. Honest note: these are dummy-data tests, not proof of real-world accuracy.'},
+  bm:{t:'Adakah ia benar-benar berfungsi?',b:'Kami menguji ramalan enam jam berbanding garis asas mudah yang hanya mengulang nilai terakhir. Pada data contoh kami, ramalan kami menghasilkan ralat lebih kecil bagi kesemua lima ukuran, dan amaran berjaya mengesan awan pencemaran yang diletakkan. Nota jujur: ini ujian data contoh, bukan bukti ketepatan dunia sebenar.'},
+  tip:['Always say the results are from simulated data. Honesty earns marks.','Sentiasa sebut keputusan ini daripada data simulasi. Kejujuran menambah markah.']},
+ {sel:'#sec-task',
+  en:{t:'Does it save time?',b:'This is our user test. Type a participant ID, then time a volunteer finding the worst city twice: once with a plain table and once with the 3D map. The results can be copied as CSV for the report.'},
+  bm:{t:'Adakah ia menjimatkan masa?',b:'Ini ialah ujian pengguna kami. Taip ID peserta, kemudian catat masa sukarelawan mencari bandar paling teruk dua kali: sekali dengan jadual biasa dan sekali dengan peta 3D. Keputusan boleh disalin sebagai CSV untuk laporan.'},
+  tip:['The study is still to be run. Say it is planned, not done.','Kajian ini belum dijalankan. Sebut ia dirancang, bukan selesai.']},
+ {sel:'#about',enter:()=>{$('#about').open=true;},leave:()=>{$('#about').open=false;},
+  en:{t:'Limits and next steps',b:'To be upfront: the air-quality data is a model on a grid of about 45 km, not street-level sensors, and the map outline is simplified. Next, we would add Department of Environment station readings, low-cost sensors and an AR/VR view.'},
+  bm:{t:'Had dan langkah seterusnya',b:'Berterus-terang: data kualiti udara ialah model pada grid kira-kira 45 km, bukan sensor peringkat jalan, dan bentuk peta dipermudahkan. Seterusnya, kami akan menambah bacaan stesen Jabatan Alam Sekitar, sensor kos rendah dan paparan AR/VR.'},
+  tip:['Good answer if asked "what are the weaknesses?"','Jawapan yang baik jika ditanya "apakah kelemahannya?"']},
+ {last:true,
+  en:{t:'Your turn',b:'That is the whole prototype. Now explore it yourself: switch measures, rotate the map, drag the time slider and click the alerts. Press Restart to see the tour again.'},
+  bm:{t:'Giliran anda',b:'Itulah keseluruhan prototaip ini. Sekarang cuba sendiri: tukar ukuran, putar peta, seret peluncur masa dan klik amaran. Tekan Restart untuk melihat panduan sekali lagi.'},
+  btns:[{en:'Restart',bm:'Mula semula',fn:()=>tourGo(0)}],
+  tip:['30-second pitch: "Climate data is scattered across tables. We turned it into one spatial view that shows where, when and what is next, then ranks the worst places for you."','Pitch 30 saat: "Data iklim bertaburan dalam jadual. Kami jadikannya satu paparan spatial yang menunjukkan di mana, bila dan apa seterusnya, kemudian menyusun tempat paling teruk untuk anda."']}
+];
+let ti=-1,tOpen=false,tAutoT=null,tPrevFocus=null;
+let tLang='both';try{tLang=localStorage.getItem('sc_lang')||'both';}catch(e){}
+let tTips=false;
+function setAuto(v){S.auto=v;const b=$('#bAuto');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);}
+const LANGS=[['both','EN + BM'],['en','English'],['bm','Bahasa Melayu']];
+function tourPlace(scroll){
+  const st=TOUR[ti],root=$('#tour'),card=$('#trCard'),spot=$('#trSpot');
+  const el=st.sel?$(st.sel):null;
+  root.classList.toggle('nospot',!el);
+  if(!el){card.style.top='';card.style.left='';return;}
+  const vw=innerWidth,vh=innerHeight,pad=st.pad==null?8:st.pad,ch=card.offsetHeight,cw=card.offsetWidth;
+  const small=vw<600;
+  card.style.maxHeight=small?'56vh':'';
+  if(scroll){
+    let r=el.getBoundingClientRect();
+    let y;
+    if(small)y=r.top+scrollY-56;
+    else if(r.height+ch+60<=vh)y=r.top+scrollY-70; else if(r.height>vh*.7)y=r.top+scrollY-16; else y=r.top+scrollY-(vh-r.height)/2;
+    scrollTo({top:Math.max(0,y),behavior:'instant'});
+  }
+  const r=el.getBoundingClientRect();
+  spot.style.top=(r.top-pad)+'px';spot.style.left=(r.left-pad)+'px';spot.style.width=(r.width+pad*2)+'px';spot.style.height=(r.height+pad*2)+'px';
+  let top,left=clamp(r.left,12,vw-cw-12);
+  if(small){const hh=Math.min(card.offsetHeight,vh*.56);card.style.top=(vh-hh-8)+'px';card.style.left='8px';return;}
+  if(r.bottom+pad+12+ch<=vh-12)top=r.bottom+pad+12;
+  else if(r.top-pad-12-ch>=12)top=r.top-pad-12-ch;
+  else if(r.right+pad+12+cw<=vw-12){left=r.right+pad+12;top=clamp(r.top,12,vh-ch-12);}
+  else if(r.left-pad-12-cw>=12){left=r.left-pad-12-cw;top=clamp(r.top,12,vh-ch-12);}
+  else{top=vh-ch-14;left=vw-cw-14;}
+  card.style.top=top+'px';card.style.left=left+'px';
+}
+function tourRender(){
+  const st=TOUR[ti],card=$('#trCard');
+  $('#trCount').textContent=`Step ${ti+1} / ${TOUR.length} · Langkah ${ti+1} / ${TOUR.length}`;
+  $('#trBarI').style.width=((ti+1)/TOUR.length*100)+'%';
+  $('#trTitle').textContent=st.en.t;$('#trBody').textContent=st.en.b;
+  $('#trTitleM').textContent=st.bm.t;$('#trBodyM').textContent=st.bm.b;
+  $('#trTipE').textContent=st.tip?st.tip[0]:'';$('#trTipM').textContent=st.tip?st.tip[1]:'';
+  card.dataset.lang=tLang;card.classList.toggle('tips',tTips);
+  $('#trLang').textContent=LANGS.find(l=>l[0]===tLang)[1];
+  $('#trTips').classList.toggle('on',tTips);$('#trTips').setAttribute('aria-pressed',tTips);
+  $('#trBack').disabled=ti===0;$('#trBack').style.opacity=ti===0?.4:1;
+  $('#trNext').textContent=st.last?'Finish · Selesai ✓':'Next · Seterusnya →';
+  const ex=$('#trExtra');ex.innerHTML='';
+  (st.btns||[]).forEach(b=>{const x=document.createElement('button');x.textContent=b.en+' · '+b.bm;x.onclick=()=>{b.fn();};ex.appendChild(x);});
+  const pb=$('#trPlay');pb.setAttribute('aria-pressed',!!tAutoT);pb.classList.toggle('on',!!tAutoT);
+  pb.textContent=tAutoT?'❚❚ Pause · Jeda':'▶ Auto-play · Automatik';
+}
+function tourGo(i){
+  if(ti>=0&&TOUR[ti].leave)TOUR[ti].leave();
+  ti=clamp(i,0,TOUR.length-1);
+  const st=TOUR[ti];
+  if(st.enter)st.enter();
+  tourRender();
+  tourPlace(true);
+  requestAnimationFrame(()=>{tourPlace(false);});
+  tourSchedule();
+}
+function tourSchedule(){
+  clearTimeout(tAutoT);const bar=$('#trBar');bar.classList.toggle('tr-auto',false);
+  if(!tAuto)return;
+  const st=TOUR[ti];const L=(tLang==='bm'?st.bm.b.length:tLang==='en'?st.en.b.length:st.en.b.length+st.bm.b.length*.7);
+  const ms=clamp(L*55,9000,24000);
+  tAutoT=setTimeout(()=>{if(ti<TOUR.length-1)tourGo(ti+1);else{tAuto=false;tAutoT=null;tourRender();}},ms);
+  tourRender();
+}
+let tAuto=false;
+function tourOpen(i){
+  if(!S.data){toast('Please wait for the data to load / Sila tunggu data dimuatkan');return;}
+  tPrevFocus=document.activeElement;
+  if($('#bPlay').getAttribute('aria-pressed')==='true')$('#bPlay').click();
+  $('#tblwrap').style.display='none';
+  tOpen=true;const root=$('#tour');root.classList.add('open');root.setAttribute('aria-hidden','false');
+  ti=-1;tourGo(i||0);$('#trNext').focus({preventScroll:true});
+}
+function tourClose(){
+  if(!tOpen)return;
+  if(ti>=0&&TOUR[ti].leave)TOUR[ti].leave();
+  tOpen=false;tAuto=false;clearTimeout(tAutoT);tAutoT=null;ti=-1;
+  const root=$('#tour');root.classList.remove('open');root.setAttribute('aria-hidden','true');
+  setAuto(false);S.t=S.now;S.pitch=.95;S.yaw=-.35;S.zoom=1.55;$('#about').open=false;refresh();
+  scrollTo({top:0,behavior:'instant'});
+  if(tPrevFocus&&tPrevFocus.focus)tPrevFocus.focus({preventScroll:true});
+}
+$('#btnTour').onclick=()=>tourOpen(0);
+$('#trNext').onclick=()=>{if(TOUR[ti].last)tourClose();else tourGo(ti+1);};
+$('#trBack').onclick=()=>{if(ti>0)tourGo(ti-1);};
+$('#trClose').onclick=tourClose;
+$('#trPlay').onclick=()=>{tAuto=!tAuto;if(!tAuto){clearTimeout(tAutoT);tAutoT=null;}tourSchedule();tourRender();};
+$('#trLang').onclick=()=>{const k=LANGS.findIndex(l=>l[0]===tLang);tLang=LANGS[(k+1)%LANGS.length][0];try{localStorage.setItem('sc_lang',tLang);}catch(e){}tourRender();tourPlace(false);};
+$('#trTips').onclick=()=>{tTips=!tTips;tourRender();tourPlace(false);};
+addEventListener('keydown',e=>{if(!tOpen)return;
+  if(e.key==='Escape'){e.preventDefault();tourClose();}
+  else if(e.key==='ArrowRight'){e.preventDefault();$('#trNext').click();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();$('#trBack').click();}});
+addEventListener('resize',()=>{if(tOpen)tourPlace(false);});
+addEventListener('scroll',()=>{if(tOpen)tourPlace(false);},{passive:true});
+window.__tour={open:tourOpen,go:tourGo,close:tourClose,steps:TOUR.length};
+if(/[?&]tour=1/.test(location.search)){const w=setInterval(()=>{if(S.data){clearInterval(w);setTimeout(()=>tourOpen(0),500);}},200);}
 
 /* ---------- boot ---------- */
 buildMetricSeg();
